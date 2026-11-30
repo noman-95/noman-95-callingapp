@@ -2,9 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:zego_uikit_prebuilt_call/zego_uikit_prebuilt_call.dart';
-import 'package:zego_uikit_signaling_plugin/zego_uikit_signaling_plugin.dart';
-import 'package:zego_zim/zego_zim.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,15 +15,6 @@ Future<void> main() async {
 
 final GlobalKey<NavigatorState> navigatorKey =
     GlobalKey<NavigatorState>();
-
-// =============================================================
-// ZEGO CONFIG
-// =============================================================
-
-const int zegoAppID = 1876473876;
-
-const String zegoAppSign =
-    'c5ce62449ba439e5d5fbc9ec5fdfdaaaf503393bd6bcb2fed2533fa47023505d';
 
 // =============================================================
 // APP
@@ -261,11 +249,7 @@ class _HomePageState extends State<HomePage> {
   // STATE
   // ===========================================================
 
-  bool isReady = false;
-  bool isLoading = true;
-  bool zimReady = false;
-
-  ZIM? zim;
+  // Calling and chat are temporarily disabled while Zego is bypassed.
 
   AppUser get currentUser =>
       widget.currentUser;
@@ -288,420 +272,20 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> initializeServices() async {
-    // VERY IMPORTANT:
-    // Incoming call popup / accept / reject UI
-    // needs this navigator key.
-    ZegoUIKitPrebuiltCallInvitationService()
-        .setNavigatorKey(navigatorKey);
-
-    await initializeZegoCall();
-
-    await initializeZimChat();
+    // Zego call and chat initialization is intentionally bypassed.
+    if (!mounted) return;
   }
-
-  // ===========================================================
-  // ZEGO CALL INITIALIZATION
-  // ===========================================================
-
-  Future<void> initializeZegoCall() async {
-    try {
-      final service =
-          ZegoUIKitPrebuiltCallInvitationService();
-
-      await service.init(
-        appID: zegoAppID,
-        appSign: zegoAppSign,
-        userID: currentUser.id,
-        userName: currentUser.name,
-        plugins: [
-          ZegoUIKitSignalingPlugin(),
-        ],
-
-        // =====================================================
-        // INCOMING / OUTGOING CALL EVENTS
-        // =====================================================
-
-        invitationEvents:
-            ZegoUIKitPrebuiltCallInvitationEvents(
-
-          // ---------------------------------------------------
-          // INCOMING CALL
-          // ---------------------------------------------------
-
-          onIncomingCallReceived: (
-            String callID,
-            ZegoCallUser caller,
-            ZegoCallInvitationType callType,
-            List<ZegoCallUser> callees,
-            String customData,
-          ) {
-            debugPrint(
-              '================================',
-            );
-
-            debugPrint(
-              'INCOMING CALL RECEIVED',
-            );
-
-            // IMPORTANT:
-            // ZegoCallUser uses .id, NOT .userID
-            debugPrint(
-              'CALLER ID: ${caller.id}',
-            );
-
-            debugPrint(
-              'CALLER NAME: ${caller.name}',
-            );
-
-            debugPrint(
-              'VIDEO CALL: '
-              '${callType == ZegoCallInvitationType.videoCall}',
-            );
-
-            debugPrint(
-              '================================',
-            );
-          },
-
-          // ---------------------------------------------------
-          // ACCEPT
-          // ---------------------------------------------------
-
-          onIncomingCallAcceptButtonPressed:
-              () {
-            debugPrint(
-              'INCOMING CALL ACCEPT BUTTON PRESSED',
-            );
-          },
-
-          // ---------------------------------------------------
-          // REJECT
-          // ---------------------------------------------------
-
-          onIncomingCallDeclineButtonPressed:
-              () {
-            debugPrint(
-              'INCOMING CALL REJECT BUTTON PRESSED',
-            );
-          },
-
-          // ---------------------------------------------------
-          // OUTGOING ACCEPTED
-          // ---------------------------------------------------
-
-          onOutgoingCallAccepted: (
-            String callID,
-            ZegoCallUser caller,
-          ) {
-            debugPrint(
-              'CALL ACCEPTED',
-            );
-
-            debugPrint(
-              'USER ID: ${caller.id}',
-            );
-          },
-
-          // ---------------------------------------------------
-          // OUTGOING DECLINED
-          // ---------------------------------------------------
-
-          onOutgoingCallDeclined: (
-            String callID,
-            ZegoCallUser caller,
-            String customData,
-          ) {
-            debugPrint(
-              'CALL DECLINED',
-            );
-
-            debugPrint(
-              'USER ID: ${caller.id}',
-            );
-          },
-
-          // ---------------------------------------------------
-          // OUTGOING TIMEOUT
-          // ---------------------------------------------------
-
-          onOutgoingCallTimeout: (
-            String callID,
-            List<ZegoCallUser> callees,
-            bool isVideoCall,
-          ) {
-            debugPrint(
-              'CALL TIMEOUT',
-            );
-          },
-
-          // ---------------------------------------------------
-          // INCOMING TIMEOUT
-          // ---------------------------------------------------
-
-          onIncomingCallTimeout: (
-            String callID,
-            ZegoCallUser caller,
-          ) {
-            debugPrint(
-              'INCOMING CALL TIMEOUT',
-            );
-          },
-
-          // ---------------------------------------------------
-          // INCOMING CANCELLED
-          // ---------------------------------------------------
-
-          onIncomingCallCanceled: (
-            String callID,
-            ZegoCallUser caller,
-            String customData,
-          ) {
-            debugPrint(
-              'INCOMING CALL CANCELLED',
-            );
-          },
-        ),
-      );
-
-      if (!mounted) return;
-
-      setState(() {
-        isReady = true;
-        isLoading = false;
-      });
-
-      debugPrint(
-        'ZEGO CALL READY: ${currentUser.id}',
-      );
-    } catch (e) {
-      debugPrint(
-        'ZEGO CALL ERROR: $e',
-      );
-
-      if (!mounted) return;
-
-      setState(() {
-        isReady = false;
-        isLoading = false;
-      });
-
-      showMessage(
-        'Calling service error:\n$e',
-      );
-    }
-  }
-
-  // ===========================================================
-  // AUDIO CALL
-  // ===========================================================
 
   Future<void> makeAudioCall() async {
-    if (!isReady) {
-      showMessage(
-        'Calling service abhi ready nahi hai.',
-      );
-      return;
-    }
-
-    try {
-      debugPrint(
-        'AUDIO CALL: '
-        '${currentUser.id} -> '
-        '${targetUser.id}',
-      );
-
-      final result =
-          await ZegoUIKitPrebuiltCallInvitationService()
-              .send(
-        invitees: [
-          ZegoCallUser(
-            targetUser.id,
-            targetUser.name,
-          ),
-        ],
-        isVideoCall: false,
-        timeoutSeconds: 60,
-      );
-
-      debugPrint(
-        'AUDIO CALL RESULT: $result',
-      );
-
-      if (!result && mounted) {
-        showMessage(
-          '${targetUser.name} ko audio call send nahi ho saki.',
-        );
-      }
-    } catch (e) {
-      debugPrint(
-        'AUDIO CALL ERROR: $e',
-      );
-
-      if (mounted) {
-        showMessage(
-          'Audio call error:\n$e',
-        );
-      }
-    }
+    showMessage('Audio calling is temporarily disabled.');
   }
-
-  // ===========================================================
-  // VIDEO CALL
-  // ===========================================================
 
   Future<void> makeVideoCall() async {
-    if (!isReady) {
-      showMessage(
-        'Calling service abhi ready nahi hai.',
-      );
-      return;
-    }
-
-    try {
-      debugPrint(
-        'VIDEO CALL: '
-        '${currentUser.id} -> '
-        '${targetUser.id}',
-      );
-
-      final result =
-          await ZegoUIKitPrebuiltCallInvitationService()
-              .send(
-        invitees: [
-          ZegoCallUser(
-            targetUser.id,
-            targetUser.name,
-          ),
-        ],
-        isVideoCall: true,
-        timeoutSeconds: 60,
-      );
-
-      debugPrint(
-        'VIDEO CALL RESULT: $result',
-      );
-
-      if (!result && mounted) {
-        showMessage(
-          '${targetUser.name} ko video call send nahi ho saki.',
-        );
-      }
-    } catch (e) {
-      debugPrint(
-        'VIDEO CALL ERROR: $e',
-      );
-
-      if (mounted) {
-        showMessage(
-          'Video call error:\n$e',
-        );
-      }
-    }
+    showMessage('Video calling is temporarily disabled.');
   }
-
-  // ===========================================================
-  // ZIM CHAT INITIALIZATION
-  // ===========================================================
-
-  Future<void> initializeZimChat() async {
-    try {
-      final config = ZIMAppConfig(
-        appID: zegoAppID,
-        appSign: zegoAppSign,
-      );
-
-      ZIM.create(config);
-
-      zim = ZIM.getInstance();
-
-      if (zim == null) {
-        throw Exception(
-          'ZIM instance create nahi hui.',
-        );
-      }
-
-      ZIMEventHandler.onPeerMessageReceived =
-          (
-        ZIM receivedZim,
-        List<ZIMMessage> messageList,
-        ZIMMessageReceivedInfo info,
-        String fromUserID,
-      ) {
-        debugPrint(
-          'MESSAGE RECEIVED FROM: $fromUserID',
-        );
-
-        for (final message in messageList) {
-          if (message is ZIMTextMessage) {
-            debugPrint(
-              'TEXT MESSAGE: ${message.message}',
-            );
-          }
-        }
-      };
-
-      final loginConfig =
-          ZIMLoginConfig();
-
-      loginConfig.userName =
-          currentUser.name;
-
-      loginConfig.token = '';
-
-      loginConfig.isOfflineLogin = false;
-
-      await zim!.login(
-        currentUser.id,
-        loginConfig,
-      );
-
-      if (!mounted) return;
-
-      setState(() {
-        zimReady = true;
-      });
-
-      debugPrint(
-        'ZIM CHAT READY: ${currentUser.id}',
-      );
-    } catch (e) {
-      debugPrint(
-        'ZIM CHAT ERROR: $e',
-      );
-
-      if (!mounted) return;
-
-      setState(() {
-        zimReady = false;
-      });
-
-      showMessage(
-        'Chat service error:\n$e',
-      );
-    }
-  }
-
-  // ===========================================================
-  // OPEN CHAT
-  // ===========================================================
 
   void openChat() {
-    if (!zimReady || zim == null) {
-      showMessage(
-        'Chat service abhi ready nahi hai.',
-      );
-      return;
-    }
-
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ChatPage(
-          zim: zim!,
-          currentUser: currentUser,
-          targetUser: targetUser,
-        ),
-      ),
-    );
+    showMessage('Chat is temporarily disabled.');
   }
 
   // ===========================================================
@@ -738,9 +322,7 @@ class _HomePageState extends State<HomePage> {
           ),
           const SizedBox(width: 5),
           Text(
-            ready
-                ? '$title Ready'
-                : '$title Connecting',
+            ready ? '$title Ready' : title,
             style: const TextStyle(
               color: Colors.white,
               fontSize: 12,
@@ -773,54 +355,21 @@ class _HomePageState extends State<HomePage> {
   // ===========================================================
 
   Future<void> switchUser() async {
-    try {
-      await ZegoUIKitPrebuiltCallInvitationService()
-          .uninit();
-    } catch (_) {}
-
-    try {
-      await zim?.logout();
-    } catch (_) {}
-
-    ZIMEventHandler.onPeerMessageReceived =
-        null;
-
-    final prefs =
-        await SharedPreferences.getInstance();
-
-    await prefs.remove(
-      'selected_user_id',
-    );
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('selected_user_id');
 
     if (!mounted) return;
 
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(
-        builder: (_) =>
-            const UserSelectionPage(),
+        builder: (_) => const UserSelectionPage(),
       ),
       (route) => false,
     );
   }
 
-  // ===========================================================
-  // DISPOSE
-  // ===========================================================
-
   @override
   void dispose() {
-    try {
-      ZegoUIKitPrebuiltCallInvitationService()
-          .uninit();
-    } catch (_) {}
-
-    try {
-      zim?.logout();
-    } catch (_) {}
-
-    ZIMEventHandler.onPeerMessageReceived =
-        null;
-
     super.dispose();
   }
 
@@ -847,10 +396,7 @@ class _HomePageState extends State<HomePage> {
         actions: [
           IconButton(
             tooltip: 'Chat',
-            onPressed:
-                zimReady
-                    ? openChat
-                    : null,
+            onPressed: null,
             icon: const Icon(
               Icons.chat_rounded,
             ),
@@ -971,8 +517,8 @@ class _HomePageState extends State<HomePage> {
                               .center,
                       children: [
                         statusChip(
-                          'Call',
-                          isReady,
+                          'Call Paused',
+                          false,
                         ),
 
                         const SizedBox(
@@ -980,8 +526,8 @@ class _HomePageState extends State<HomePage> {
                         ),
 
                         statusChip(
-                          'Chat',
-                          zimReady,
+                          'Chat Paused',
+                          false,
                         ),
                       ],
                     ),
@@ -1157,10 +703,7 @@ class _HomePageState extends State<HomePage> {
                         Expanded(
                           child:
                               ElevatedButton.icon(
-                            onPressed:
-                                isReady
-                                    ? makeAudioCall
-                                    : null,
+                            onPressed: null,
 
                             icon:
                                 const Icon(
@@ -1210,10 +753,7 @@ class _HomePageState extends State<HomePage> {
                         Expanded(
                           child:
                               ElevatedButton.icon(
-                            onPressed:
-                                isReady
-                                    ? makeVideoCall
-                                    : null,
+                            onPressed: null,
 
                             icon:
                                 const Icon(
@@ -1274,10 +814,7 @@ class _HomePageState extends State<HomePage> {
 
                       child:
                           OutlinedButton.icon(
-                        onPressed:
-                            zimReady
-                                ? openChat
-                                : null,
+                        onPressed: null,
 
                         icon:
                             const Icon(
@@ -1321,20 +858,11 @@ class _HomePageState extends State<HomePage> {
 
               const Spacer(),
 
-              Text(
-                isLoading
-                    ? 'Connecting to calling service...'
-                    : isReady
-                        ? '${currentUser.name} is ready for calls'
-                        : 'Calling service failed',
-
+              const Text(
+                'Calling and chat are temporarily disabled',
+                textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: isLoading
-                      ? Colors.orange
-                      : isReady
-                          ? Colors.green
-                          : Colors.red,
-
+                  color: Colors.orange,
                   fontSize: 13,
                 ),
               ),
@@ -1413,514 +941,6 @@ class _AdMobBannerState extends State<AdMobBanner> {
       height: banner.size.height.toDouble(),
       child: Center(
         child: AdWidget(ad: banner),
-      ),
-    );
-  }
-}
-
-// =============================================================
-// CHAT MODEL
-// =============================================================
-
-class ChatItem {
-  final String text;
-  final bool isMine;
-
-  ChatItem({
-    required this.text,
-    required this.isMine,
-  });
-}
-
-// =============================================================
-// CHAT PAGE
-// =============================================================
-
-class ChatPage extends StatefulWidget {
-  final ZIM zim;
-  final AppUser currentUser;
-  final AppUser targetUser;
-
-  const ChatPage({
-    super.key,
-    required this.zim,
-    required this.currentUser,
-    required this.targetUser,
-  });
-
-  @override
-  State<ChatPage> createState() =>
-      _ChatPageState();
-}
-
-class _ChatPageState
-    extends State<ChatPage> {
-  final TextEditingController
-      messageController =
-      TextEditingController();
-
-  final ScrollController
-      scrollController =
-      ScrollController();
-
-  final List<ChatItem> messages =
-      [];
-
-  bool sending = false;
-
-  @override
-  void initState() {
-    super.initState();
-
-    // =========================================================
-    // RECEIVE TEXT MESSAGES
-    // =========================================================
-
-    ZIMEventHandler.onPeerMessageReceived =
-        (
-      ZIM receivedZim,
-      List<ZIMMessage> messageList,
-      ZIMMessageReceivedInfo info,
-      String fromUserID,
-    ) {
-      if (fromUserID !=
-          widget.targetUser.id) {
-        return;
-      }
-
-      for (final message
-          in messageList) {
-        if (message
-            is ZIMTextMessage) {
-          if (!mounted) return;
-
-          setState(() {
-            messages.add(
-              ChatItem(
-                text:
-                    message.message,
-                isMine: false,
-              ),
-            );
-          });
-
-          scrollToBottom();
-        }
-      }
-    };
-  }
-
-  // ===========================================================
-  // SEND TEXT
-  // ===========================================================
-
-  Future<void>
-      sendTextMessage() async {
-    final text =
-        messageController.text.trim();
-
-    if (text.isEmpty) {
-      return;
-    }
-
-    if (sending) {
-      return;
-    }
-
-    setState(() {
-      sending = true;
-    });
-
-    try {
-      final message =
-          ZIMTextMessage(
-        message: text,
-      );
-
-      final config =
-          ZIMMessageSendConfig();
-
-      config.priority =
-          ZIMMessagePriority.low;
-
-      await widget.zim.sendMessage(
-        message,
-        widget.targetUser.id,
-        ZIMConversationType.peer,
-        config,
-      );
-
-      if (!mounted) return;
-
-      setState(() {
-        messages.add(
-          ChatItem(
-            text: text,
-            isMine: true,
-          ),
-        );
-      });
-
-      messageController.clear();
-
-      scrollToBottom();
-    } catch (e) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context)
-          .showSnackBar(
-        SnackBar(
-          content: Text(
-            'Message send error:\n$e',
-          ),
-        ),
-      );
-    } finally {
-      if (mounted) {
-        setState(() {
-          sending = false;
-        });
-      }
-    }
-  }
-
-  // ===========================================================
-  // SCROLL
-  // ===========================================================
-
-  void scrollToBottom() {
-    WidgetsBinding.instance
-        .addPostFrameCallback(
-      (_) {
-        if (!scrollController
-            .hasClients) {
-          return;
-        }
-
-        scrollController.animateTo(
-          scrollController
-              .position
-              .maxScrollExtent,
-          duration:
-              const Duration(
-            milliseconds: 250,
-          ),
-          curve:
-              Curves.easeOut,
-        );
-      },
-    );
-  }
-
-  // ===========================================================
-  // DISPOSE
-  // ===========================================================
-
-  @override
-  void dispose() {
-    messageController.dispose();
-    scrollController.dispose();
-
-    super.dispose();
-  }
-
-  // ===========================================================
-  // CHAT UI
-  // ===========================================================
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment:
-              CrossAxisAlignment.start,
-          children: [
-            Text(
-              widget.targetUser.name,
-              style:
-                  const TextStyle(
-                fontWeight:
-                    FontWeight.bold,
-              ),
-            ),
-
-            Text(
-              widget.targetUser.id,
-              style: TextStyle(
-                fontSize: 11,
-                color:
-                    Colors.grey.shade600,
-              ),
-            ),
-          ],
-        ),
-      ),
-
-      body: Column(
-        children: [
-          // =====================================================
-          // MESSAGES
-          // =====================================================
-
-          Expanded(
-            child: messages.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment:
-                          MainAxisAlignment
-                              .center,
-                      children: [
-                        Icon(
-                          Icons
-                              .chat_bubble_outline,
-                          size: 65,
-                          color: Colors
-                              .grey
-                              .shade400,
-                        ),
-
-                        const SizedBox(
-                          height: 12,
-                        ),
-
-                        Text(
-                          'No messages yet',
-                          style:
-                              TextStyle(
-                            color: Colors
-                                .grey
-                                .shade600,
-                            fontSize: 16,
-                          ),
-                        ),
-
-                        const SizedBox(
-                          height: 5,
-                        ),
-
-                        Text(
-                          'Message bhejna shuru karein.',
-                          style:
-                              TextStyle(
-                            color: Colors
-                                .grey
-                                .shade500,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                : ListView.builder(
-                    controller:
-                        scrollController,
-
-                    padding:
-                        const EdgeInsets
-                            .all(16),
-
-                    itemCount:
-                        messages.length,
-
-                    itemBuilder:
-                        (context, index) {
-                      final item =
-                          messages[index];
-
-                      return Align(
-                        alignment:
-                            item.isMine
-                                ? Alignment
-                                    .centerRight
-                                : Alignment
-                                    .centerLeft,
-
-                        child:
-                            Container(
-                          constraints:
-                              BoxConstraints(
-                            maxWidth:
-                                MediaQuery.of(
-                                      context,
-                                    )
-                                    .size
-                                    .width *
-                                0.78,
-                          ),
-
-                          margin:
-                              const EdgeInsets
-                                  .only(
-                            bottom: 10,
-                          ),
-
-                          padding:
-                              const EdgeInsets
-                                  .symmetric(
-                            horizontal: 15,
-                            vertical: 11,
-                          ),
-
-                          decoration:
-                              BoxDecoration(
-                            color: item
-                                    .isMine
-                                ? const Color(
-                                    0xFF6750A4,
-                                  )
-                                : Colors
-                                    .white,
-
-                            borderRadius:
-                                BorderRadius
-                                    .circular(
-                              18,
-                            ),
-
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors
-                                    .black
-                                    .withOpacity(
-                                  0.05,
-                                ),
-                                blurRadius:
-                                    5,
-                              ),
-                            ],
-                          ),
-
-                          child: Text(
-                            item.text,
-                            style:
-                                TextStyle(
-                              color: item
-                                      .isMine
-                                  ? Colors
-                                      .white
-                                  : Colors
-                                      .black87,
-                              fontSize: 15,
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-
-          // =====================================================
-          // MESSAGE INPUT
-          // =====================================================
-
-          SafeArea(
-            child: Padding(
-              padding:
-                  const EdgeInsets
-                      .fromLTRB(
-                12,
-                8,
-                12,
-                12,
-              ),
-
-              child: Row(
-                children: [
-                  Expanded(
-                    child:
-                        TextField(
-                      controller:
-                          messageController,
-
-                      textInputAction:
-                          TextInputAction
-                              .send,
-
-                      onSubmitted:
-                          (_) {
-                        sendTextMessage();
-                      },
-
-                      decoration:
-                          InputDecoration(
-                        hintText:
-                            'Type a message...',
-
-                        filled:
-                            true,
-
-                        fillColor:
-                            Colors.white,
-
-                        contentPadding:
-                            const EdgeInsets
-                                .symmetric(
-                          horizontal:
-                              16,
-                          vertical:
-                              12,
-                        ),
-
-                        border:
-                            OutlineInputBorder(
-                          borderRadius:
-                              BorderRadius
-                                  .circular(
-                            25,
-                          ),
-
-                          borderSide:
-                              BorderSide
-                                  .none,
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(
-                    width: 8,
-                  ),
-
-                  CircleAvatar(
-                    radius: 24,
-
-                    backgroundColor:
-                        const Color(
-                      0xFF6750A4,
-                    ),
-
-                    child:
-                        IconButton(
-                      onPressed:
-                          sending
-                              ? null
-                              : sendTextMessage,
-
-                      icon: sending
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child:
-                                  CircularProgressIndicator(
-                                strokeWidth:
-                                    2,
-                                color:
-                                    Colors.white,
-                              ),
-                            )
-                          : const Icon(
-                              Icons.send,
-                              color:
-                                  Colors.white,
-                            ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
