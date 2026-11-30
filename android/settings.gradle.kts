@@ -43,8 +43,6 @@ dependencyResolutionManagement {
         // Flutter
         maven("https://storage.googleapis.com/download.flutter.io")
 
-        // ZEGO
-        maven("https://maven.zego.im")
 
         // GitHub / JitPack
         maven("https://jitpack.io")
