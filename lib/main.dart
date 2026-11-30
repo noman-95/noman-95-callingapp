@@ -6,9 +6,9 @@ import 'package:zego_uikit_prebuilt_call/zego_uikit_prebuilt_call.dart';
 import 'package:zego_uikit_signaling_plugin/zego_uikit_signaling_plugin.dart';
 import 'package:zego_zim/zego_zim.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  MobileAds.instance.initialize();
+  await MobileAds.instance.initialize();
   runApp(const CallingApp());
 }
 
@@ -1372,7 +1372,7 @@ class _AdMobBannerState extends State<AdMobBanner> {
 
   void _loadBanner() {
     final banner = BannerAd(
-      adUnitId: 'ca-app-pub-5700287934760796/3704831232',
+      adUnitId: 'ca-app-pub-3940256099942544/6300978111',
       request: const AdRequest(),
       size: AdSize.banner,
       listener: BannerAdListener(
