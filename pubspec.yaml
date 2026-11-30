@@ -1,5 +1,5 @@
 name: calling_app
-description: "A ZEGOCLOUD calling and chat app."
+description: "Calling App with calling and chat temporarily disabled."
 publish_to: 'none'
 
 version: 1.0.0+1
@@ -15,12 +15,6 @@ dependencies:
   shared_preferences: ^2.5.3
   google_mobile_ads: ^9.2.0
 
-  # ZEGOCLOUD Call
-  zego_uikit_prebuilt_call: 4.24.4
-  zego_uikit_signaling_plugin: ^2.8.20
-
-  # ZEGOCLOUD Chat
-  zego_zim: ^2.29.0+1
 
 dev_dependencies:
   flutter_test:
